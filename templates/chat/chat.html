@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if recipient %}Chat with {{ recipient.username }}{% else %}Messenger{% endif %}{% endblock %}
+{% block content %}
+    <main class="chats-main">
+        <div class="chats-container">
+            <!-- Left Sidebar - Chats List -->
+            <div class="chats">
+                <div class="chats-header">
+                    <h3>💬 Your Chats</h3>
+                </div>
+                <div class="chats-list">
+                    {% if all_chats %}
+                        {% for c in all_chats %}
+                            {% if c.user1 == user %}
+                                <a href="{% url 'users:messenger' c.user2.id %}" class="chat-item {% if chat and c.id == chat.id %}active{% endif %}">
+                                    <div class="chat-info">
+                                        <div class="chat-username">{{ c.user2.username }}</div>
+                                        <div class="chat-preview">{{ c.messages.last.content|default:"No messages yet"|truncatewords:5 }}</div>
+                                    </div>
+                                    <div class="chat-time">
+                                        {% if c.messages.last %}
+                                            <small class="text-muted">{{ c.messages.last.created_at|date:"H:i" }}</small>
+                                        {% endif %}
+                                    </div>
+                                </a>
+                            {% else %}
+                                <a href="{% url 'users:messenger' c.user1.id %}" class="chat-item {% if chat and c.id == chat.id %}active{% endif %}">
+                                    <div class="chat-info">
+                                        <div class="chat-username">{{ c.user1.username }}</div>
+                                        <div class="chat-preview">{{ c.messages.last.content|default:"No messages yet"|truncatewords:5 }}</div>
+                                    </div>
+                                    <div class="chat-time">
+                                        {% if c.messages.last %}
+                                            <small class="text-muted">{{ c.messages.last.created_at|date:"H:i" }}</small>
+                                        {% endif %}
+                                    </div>
+                                </a>
+                            {% endif %}
+                        {% endfor %}
+                    {% else %}
+                        <p class="no-chats">💭 No chats yet. Start a conversation!</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Right Side - Messenger -->
+            <div class="messenger">
+                {% if recipient and chat %}
+                <!-- Messenger Header -->
+                <div class="messenger-header">
+                    <div class="header-info">
+                        <h2 class="mb-1">{{ recipient.username }}</h2>
+                        <small class="text-muted">Conversation started {{ chat.created_at|date:"M d, Y" }}</small>
+                    </div>
+                    <a href="{% url 'users:profile' recipient.username %}" class="view-profile-btn">View Profile →</a>
+                </div>
+
+                <!-- Messages Container -->
+                <div class="messages-container" id="messages-container">
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="message {% if message.sender == user %}sent{% else %}received{% endif %}">
+                                <div class="message-content">
+                                    <p class="mb-1">{{ message.content }}</p>
+                                    <small class="message-time">{{ message.created_at|date:"H:i" }}</small>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="no-messages-container">
+                            <p class="no-messages">👋 No messages yet. Start the conversation!</p>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Message Input Form -->
+                <form method="post" class="message-form">
+                    {% csrf_token %}
+                    <div class="input-group">
+                        <input
+                            type="text"
+                            name="content"
+                            placeholder="Type a message..."
+                            class="form-control message-input"
+                            required
+                            autofocus
+                        >
+                        <button type="submit" class="btn btn-primary send-btn">Send 📤</button>
+                    </div>
+                </form>
+                {% else %}
+                <div class="messenger-header">
+                    <div class="header-info">
+                        <h2 class="mb-1">Messenger</h2>
+                        <small class="text-muted">Select a chat on the left to start messaging.</small>
+                    </div>
+                </div>
+                <div class="messages-container" id="messages-container">
+                    <div class="no-messages-container">
+                        <p class="no-messages">💬 No conversation selected.</p>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Auto-scroll to bottom of messages
+        const messagesContainer = document.getElementById('messages-container');
+        if (messagesContainer) {
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // Auto-scroll on new messages
+        setInterval(function() {
+            if (messagesContainer) {
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }
+        }, 1000);
+    </script>
+{% endblock content %}

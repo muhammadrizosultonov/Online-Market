@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+
+<!-- Product Detail Start -->
+<div class="product-detail">
+    <div class="product-detail-top">
+        <!-- Image Carousel -->
+        <div class="product-gallery">
+            <div class="carousel slide" data-bs-ride="carousel" id="productCarousel">
+                <div class="carousel-inner">
+                    {% for picture in product.images.all %}
+                        <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                            <img class="d-block w-100" src="{{ picture.image.url }}" alt="{{ product.title }}">
+                        </div>
+                    {% endfor %}
+                </div>
+                {% if product.images.count > 1 %}
+                    <button class="carousel-control-prev" data-bs-slide="prev" data-bs-target="#productCarousel" type="button">
+                        <span class="carousel-control-prev-icon"></span>
+                    </button>
+                    <button class="carousel-control-next" data-bs-slide="next" data-bs-target="#productCarousel" type="button">
+                        <span class="carousel-control-next-icon"></span>
+                    </button>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Product Info -->
+        <div class="product-detail-card">
+            <h1 class="product-detail-title">{{ product.title }}</h1>
+
+            <div class="product-detail-seller">
+                <img src="{{ product.author.avatar.url }}" alt="{{ product.author.username }}">
+                <div class="seller-info">
+                    <a href="{% url 'users:profile' product.author.username %}" class="seller-name">
+                        <i class="bi bi-person-circle"></i> {{ product.author.username }}
+                    </a>
+                    <span class="seller-date">
+                        <i class="bi bi-calendar3"></i> Listed {{ product.created_at|date:"M d, Y" }}
+                    </span>
+                </div>
+            </div>
+
+            <div class="price-section">
+                <div class="price-label">Price</div>
+                <p class="price-tag">{{ product.price }}<span class="price-currency"> so'm</span></p>
+            </div>
+
+            <div class="product-description">
+                <h5><i class="bi bi-file-text"></i> Description</h5>
+                <p>{{ product.description|safe }}</p>
+            </div>
+
+            <div class="action-buttons">
+                {% if request.user == product.author %}
+                    <a class="action-btn btn-edit" href="{% url 'products:update' product.id %}">
+                        <i class="bi bi-pencil-square"></i> Edit Product
+                    </a>
+                    <a class="action-btn btn-delete" href="{% url 'products:delete' product.id %}">
+                        <i class="bi bi-trash"></i> Delete
+                    </a>
+                {% else %}
+
+                    <!-- ADD TO CART BUTTON (ONLY THIS IS ADDED) -->
+                    <form action="{% url 'users:add-to-cart' product.id %}" method="post">
+                        {% csrf_token %}
+                        <button type="submit" class="action-btn btn-cart">
+                            <i class="bi bi-cart-plus-fill"></i> Add to Cart
+                        </button>
+                    </form>
+
+                    <a class="action-btn btn-contact" href="{% url 'users:messenger' pk=product.author.pk %}">
+                        <i class="bi bi-chat-dots-fill"></i> Message
+                    </a>
+                    {% if product.author.tg_username %}
+                    <a class="action-btn btn-telegram" href="https://t.me/{{ product.author.tg_username }}" target="_blank">
+                        <i class="bi bi-telegram"></i> Telegram
+                    </a>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Comments Section -->
+    <div class="comments-section">
+        <h2 class="section-title mb-4">
+            <i class="bi bi-chat-left-quote"></i> Reviews & Comments
+        </h2>
+
+        <div class="comment-form">
+            <form action="{% url 'products:comment_new' product.id %}" method="post">
+                {% csrf_token %}
+                <div class="comment-input-wrapper">
+                    <label for="commentBody" class="visually-hidden">Comment</label>
+                    <input id="commentBody" type="text" name="body" class="comment-input" placeholder="Share your thoughts about this product..." required>
+                    <button type="submit" class="comment-btn">
+                        <i class="bi bi-send-fill"></i> Post
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        {% if product.comment_set.all %}
+            <div class="comments-list">
+                {% for comment in product.comment_set.all %}
+                    <div class="comment-item">
+                        <div class="comment-header">
+                            <span class="comment-author">
+                                <i class="bi bi-person-fill"></i> {{ comment.author.username }}
+                            </span>
+                            <span class="comment-date">{{ comment.date|date:"M d, Y - H:i" }}</span>
+                        </div>
+                        <p class="comment-body">{{ comment.body }}</p>
+                        {% if request.user == comment.author %}
+                            <a href="{% url 'products:comment_delete' product.id comment.id %}" class="comment-delete">
+                                <i class="bi bi-trash"></i> Delete
+                            </a>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="no-comments">
+                <div class="no-comments-icon">
+                    <i class="bi bi-chat-quote"></i>
+                </div>
+                <h4>No comments yet</h4>
+                <p>Be the first to share your thoughts!</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Related Products -->
+    <div class="category-section">
+        <h2 class="section-title">
+            <i class="bi bi-grid-3x3-gap"></i> More in {{ product.category.name }}
+        </h2>
+        <div class="products-grid category-products">
+            {% for i in product.category.product_set.all %}
+                {% if i.id != product.id %}
+                    <div class="product-card">
+                        <div class="product-image related-product-image">
+                            {% if i.images.exists %}
+                                <img src="{{ i.images.first.image.url }}" alt="{{ i.title }}">
+                            {% else %}
+                                <div class="no-image-placeholder">
+                                    <i class="bi bi-image"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="product-card-body">
+                            <h5 class="product-title">{{ i.title }}</h5>
+                            <p class="product-price" style="margin: 0; font-size: 1.4rem;">
+                                {{ i.price }} <span class="product-price-small">so'm</span>
+                            </p>
+                            <a href="{% url 'products:detail' i.id %}" class="product-cta" style="margin-top: 16px;">
+                                View Details <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+{% endblock content %}

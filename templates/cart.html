@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}
+    Cart
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    <h2 class="mb-4">🛒 Your Cart</h2>
+
+    {% if carts %}
+        <table class="table table-bordered align-middle">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Price</th>
+                    <th>Quantity</th>
+                    <th>Total</th>
+                    <th>Delete</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in carts %}
+                <tr>
+                    <td>{{ item.product.title }}</td>
+                    <td>{{ item.product.price }}</td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+
+                            <!-- MINUS -->
+                            <form method="post" action="{% url 'users:cart-update' item.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="decrease">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">−</button>
+                            </form>
+
+                            <strong>{{ item.quantity }}</strong>
+
+                            <!-- PLUS -->
+                            <form method="post" action="{% url 'users:cart-update' item.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="increase">
+                                <button type="submit" class="btn btn-sm btn-outline-success">+</button>
+                            </form>
+
+                        </div>
+                    </td>
+                    <td>{{ item.get_total_price|floatformat:2 }}</td>
+                    <td>
+                        <form method="post" action="{% url 'users:cart-update' item.id %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete">
+                            <button type="submit" class="btn btn-sm btn-outline-success">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="text-end mt-3">
+            <h4>Total Amount: <strong>{{ total }}</strong></h4>
+        </div>
+
+        <div class="text-end mt-3">
+            <form method="post" action="{% url 'users:order-create' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-success">
+                    Place Order
+                </button>
+            </form>
+        </div>
+
+    {% else %}
+        <div class="alert alert-warning">
+            Your cart is empty 😕
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}
